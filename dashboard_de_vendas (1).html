@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Inteligência de Vendas</title>
+    <!-- Tailwind CSS para Estilização -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para Gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f3f4f6; font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .card { background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); padding: 1.5rem; }
+        .insight-card { border-left: 4px solid #3b82f6; background: #eff6ff; transition: transform 0.2s; }
+        .insight-card:hover { transform: translateY(-2px); }
+        /* Scrollbar customizada para tabelas */
+        .table-container::-webkit-scrollbar { height: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        .table-container::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    </style>
+</head>
+<body class="p-4 md:p-8 text-gray-800">
+
+    <div class="max-w-7xl mx-auto">
+        <!-- Cabeçalho -->
+        <header class="mb-8 bg-gradient-to-r from-blue-700 to-indigo-800 text-white p-6 rounded-xl shadow-lg">
+            <h1 class="text-3xl font-bold tracking-tight">📊 Painel de Inteligência de Vendas</h1>
+            <p class="text-blue-100 mt-2 text-lg">Análise de Performance, Curva ABC e Comportamento Regional (Ano Base: 2026)</p>
+        </header>
+
+        <!-- Filtros Globais -->
+        <section class="card mb-6 border-t-4 border-blue-500">
+            <div class="flex flex-col md:flex-row gap-4 items-end justify-between">
+                <div class="w-full md:w-1/5">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Gestor</label>
+                    <select id="filter-gestor" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors" onchange="updateDashboard()">
+                        <option value="Todos">👨‍💼 Todos</option>
+                        <option value="Maria">Maria (Sul/Sudeste)</option>
+                        <option value="João">João (N/NE)</option>
+                        <option value="Paulo">Paulo (C-O)</option>
+                    </select>
+                </div>
+                <div class="w-full md:w-1/5">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Região</label>
+                    <select id="filter-regiao" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors" onchange="updateDashboard()">
+                        <option value="Todas">🌎 Todas as Regiões</option>
+                        <option value="Sudeste">Sudeste</option>
+                        <option value="Sul">Sul</option>
+                        <option value="Nordeste">Nordeste</option>
+                        <option value="Norte">Norte</option>
+                        <option value="Centro-Oeste">Centro-Oeste</option>
+                    </select>
+                </div>
+                <div class="w-full md:w-1/5">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Categoria</label>
+                    <select id="filter-categoria" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors" onchange="updateDashboard()">
+                        <option value="Todas">🏷️ Todas</option>
+                        <option value="Eletrônicos">Eletrônicos</option>
+                        <option value="Acessórios">Acessórios</option>
+                        <option value="Móveis">Móveis</option>
+                    </select>
+                </div>
+                <div class="w-full md:w-1/5">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Mês</label>
+                    <select id="filter-mes" class="w-full border-gray-300 rounded-lg shadow-sm p-2.5 border focus:ring-blue-500 focus:border-blue-500 transition-colors" onchange="updateDashboard()">
+                        <option value="Todos">📅 Ano Completo</option>
+                        <option value="1">Janeiro</option>
+                        <option value="2">Fevereiro</option>
+                        <option value="3">Março</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Maio</option>
+                        <option value="6">Junho</option>
+                        <option value="7">Julho</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Setembro</option>
+                        <option value="10">Outubro</option>
+                        <option value="11">Novembro</option>
+                        <option value="12">Dezembro</option>
+                    </select>
+                </div>
+                <div class="w-full md:w-1/5">
+                    <button onclick="resetFilters()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2.5 px-4 border border-gray-300 rounded-lg shadow transition">
+                        🔄 Limpar Filtros
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPIs Dinâmicos -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div class="card flex flex-col justify-center items-center text-center">
+                <div class="bg-blue-100 text-blue-600 p-3 rounded-full mb-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider">Faturamento Total</h3>
+                <p id="kpi-faturamento" class="text-3xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+            </div>
+            <div class="card flex flex-col justify-center items-center text-center">
+                <div class="bg-green-100 text-green-600 p-3 rounded-full mb-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                </div>
+                <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider">Total de Pedidos</h3>
+                <p id="kpi-pedidos" class="text-3xl font-extrabold text-gray-900 mt-1">0</p>
+            </div>
+            <div class="card flex flex-col justify-center items-center text-center">
+                <div class="bg-purple-100 text-purple-600 p-3 rounded-full mb-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                </div>
+                <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider">Itens Vendidos</h3>
+                <p id="kpi-itens" class="text-3xl font-extrabold text-gray-900 mt-1">0</p>
+            </div>
+            <div class="card flex flex-col justify-center items-center text-center">
+                <div class="bg-yellow-100 text-yellow-600 p-3 rounded-full mb-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                </div>
+                <h3 class="text-gray-500 text-xs font-bold uppercase tracking-wider">Ticket Médio / Pedido</h3>
+                <p id="kpi-ticket" class="text-3xl font-extrabold text-gray-900 mt-1">R$ 0,00</p>
+            </div>
+        </section>
+
+        <!-- Grid de Gráficos (Interativos) -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div class="card">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Faturamento por Produto (Curva ABC)</h3>
+                    <p class="text-xs text-gray-500">Quais produtos geram a maior receita para a empresa?</p>
+                </div>
+                <div class="relative h-[300px] w-full">
+                    <canvas id="chartProdutos"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Evolução de Vendas no Ano (Sazonalidade)</h3>
+                    <p class="text-xs text-gray-500">Tendência de faturamento ao longo dos meses.</p>
+                </div>
+                <div class="relative h-[300px] w-full">
+                    <canvas id="chartMensal"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Receita por Categoria de Produto</h3>
+                    <p class="text-xs text-gray-500">Eletrônicos dominam, enquanto Acessórios geram volume logístico.</p>
+                </div>
+                <div class="relative h-[250px] w-full flex justify-center">
+                    <canvas id="chartCategoria"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Ticket Médio por Região</h3>
+                    <p class="text-xs text-gray-500">Análise do comportamento de consumo ("Premium" vs Volume).</p>
+                </div>
+                <div class="relative h-[250px] w-full">
+                    <canvas id="chartRegiao"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabela Resumo (Requisito Excel) -->
+        <section class="card mb-8">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <h3 class="text-xl font-bold text-gray-800">📊 Resumo Consolidado: Gestor x Região</h3>
+                    <p class="text-sm text-gray-500 mt-1">Tabela dinâmica atualizada com base nos filtros selecionados acima.</p>
+                </div>
+            </div>
+            <div class="table-container overflow-x-auto">
+                <table class="min-w-full text-left text-sm whitespace-nowrap">
+                    <thead class="uppercase tracking-wider border-b-2 border-gray-200 bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-gray-700 font-bold">Gestor</th>
+                            <th scope="col" class="px-6 py-3 text-gray-700 font-bold">Região</th>
+                            <th scope="col" class="px-6 py-3 text-gray-700 font-bold text-right">Qtd. Pedidos</th>
+                            <th scope="col" class="px-6 py-3 text-gray-700 font-bold text-right">Itens Vendidos</th>
+                            <th scope="col" class="px-6 py-3 text-gray-700 font-bold text-right">Faturamento Total</th>
+                            <th scope="col" class="px-6 py-3 text-gray-700 font-bold text-right">Ticket Médio</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-gray-200">
+                        <!-- Conteúdo gerado pelo JS -->
+                    </tbody>
+                    <tfoot class="bg-gray-100 font-bold" id="table-footer">
+                        <!-- Rodapé gerado pelo JS -->
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- Insights Analíticos Fixos -->
+        <section class="mb-10">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2 border-gray-300">💡 Relatório de Insights</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <div class="insight-card p-5 rounded-lg shadow-sm">
+                    <h4 class="font-bold text-blue-800 text-lg flex items-center gap-2">
+                        <span>🏆</span> O Rei do Faturamento
+                    </h4>
+                    <p class="text-sm text-gray-700 mt-2">O <strong>Notebook Pro</strong> é o produto-chave. Com apenas 95 unidades vendidas (baixo volume), ele gera incríveis R$ 427.500,00 — o equivalente a mais de <strong>50% do faturamento total</strong> da empresa. Nosso negócio depende de alto valor, não de volume.</p>
+                </div>
+
+                <div class="insight-card p-5 rounded-lg shadow-sm border-l-orange-500">
+                    <h4 class="font-bold text-orange-800 text-lg flex items-center gap-2">
+                        <span>📦</span> Logística Trabalha p/ Acessórios
+                    </h4>
+                    <p class="text-sm text-gray-700 mt-2">A categoria de <strong>Acessórios</strong> (Mouses, Suportes, etc.) representa 54% de todo o estoque expedido fisicamente (488 itens), mas contribui com apenas 17% do faturamento financeiro. O custo logístico vs retorno dessa categoria deve ser vigiado.</p>
+                </div>
+
+                <div class="insight-card p-5 rounded-lg shadow-sm border-l-purple-500">
+                    <h4 class="font-bold text-purple-800 text-lg flex items-center gap-2">
+                        <span>🏙️</span> O Consumo Premium do Sudeste
+                    </h4>
+                    <p class="text-sm text-gray-700 mt-2">A região <strong>Sudeste</strong> possui o menor volume de pedidos (37), mas esmaga as outras regiões no valor agregado: o Ticket Médio é de <strong>R$ 5.233,78</strong>. Destaque também para o Nordeste, que tem comportamento premium (ticket de R$ 4.004).</p>
+                </div>
+
+                <div class="insight-card p-5 rounded-lg shadow-sm border-l-green-500">
+                    <h4 class="font-bold text-green-800 text-lg flex items-center gap-2">
+                        <span>👩‍💼</span> Performance de Gestão (Maria)
+                    </h4>
+                    <p class="text-sm text-gray-700 mt-2"><strong>Maria</strong> é a MVP. Gerindo Sul e Sudeste, ela entrega 50% de todo o faturamento da empresa com 97 pedidos. Em contraste, <strong>Paulo</strong> (C-O) foca em produtos de ticket muito baixo, precisando de treinamento de Cross-selling.</p>
+                </div>
+
+                <div class="insight-card p-5 rounded-lg shadow-sm border-l-yellow-500">
+                    <h4 class="font-bold text-yellow-800 text-lg flex items-center gap-2">
+                        <span>📈</span> Q4 de Ouro (Sazonalidade)
+                    </h4>
+                    <p class="text-sm text-gray-700 mt-2">O faturamento cresce expressivamente ao longo do ano. O <strong>último trimestre (Q4)</strong> movimentou R$ 280.810 (33% do total). Setembro, Outubro e Dezembro formam os meses mais aquecidos do negócio, vital para o fluxo de caixa.</p>
+                </div>
+
+                <div class="insight-card p-5 rounded-lg shadow-sm border-l-red-500">
+                    <h4 class="font-bold text-red-800 text-lg flex items-center gap-2">
+                        <span>📉</span> O Buraco do Meio do Ano
+                    </h4>
+                    <p class="text-sm text-gray-700 mt-2">O mês de <strong>Junho (R$ 47.600)</strong> é o mês mais fraco do ano e quebra a tendência de crescimento que vinha desde março. É necessário criar ações corporativas B2B focadas em móveis ou liquidações no meio do ano para sustentar as contas.</p>
+                </div>
+
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Script Principal do Dashboard -->
+    <script>
+        // =========================================================
+        // 1. DADOS BRUTOS (Embedded Database)
+        // A base de dados real com as 227 linhas do case está aqui
+        // =========================================================
+        const csvData = `ID Pedido,Data Venda,Produto,Categoria,Região,Quantidade,Preço Unitário,Faturamento Total,Gestor
+1001,2026-01-01,Notebook Pro,Eletrônicos,Sudeste,2,4500,9000,Maria
+1002,2026-01-04,Mouse Sem Fio,Acessórios,Sul,5,120,600,Maria
+1003,2026-01-06,Monitor 24',Eletrônicos,Nordeste,1,1100,1100,João
+1004,2026-01-08,Cadeira Ergonômica,Móveis,Sudeste,3,850,2550,Maria
+1005,2026-01-09,Teclado Mecânico,Acessórios,Centro-Oeste,2,350,700,Paulo
+1006,2026-01-09,Notebook Pro,Eletrônicos,Sul,1,4500,4500,Maria
+1007,2026-01-09,Fone com Cancelamento,Acessórios,Norte,4,600,2400,João
+1008,2026-01-12,Mesa Digitalizadora,Eletrônicos,Sudeste,1,750,750,Maria
+1009,2026-01-15,Suporte Articulado,Acessórios,Nordeste,10,150,1500,João
+1010,2026-01-17,Cadeira Ergonômica,Móveis,Sul,2,850,1700,Maria
+1011,2026-01-21,Monitor 24',Eletrônicos,Centro-Oeste,2,1100,2200,Paulo
+1012,2026-01-23,Mouse Sem Fio,Acessórios,Sudeste,8,120,960,Maria
+1013,2026-01-23,Webcam Full HD,Acessórios,Norte,3,340,1020,João
+1014,2026-01-25,Notebook Pro,Eletrônicos,Nordeste,1,4500,4500,João
+1015,2026-01-26,Mesa Digitalizadora,Eletrônicos,Sul,2,750,1500,Maria
+1016,2026-01-24,Teclado Mecânico,Acessórios,Sul,7,350,2450,Maria
+1017,2026-01-26,Fone com Cancelamento,Acessórios,Nordeste,3,600,1800,João
+1018,2026-01-28,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,3,750,2250,Paulo
+1019,2026-01-29,Webcam Full HD,Acessórios,Nordeste,6,340,2040,João
+1020,2026-01-30,Teclado Mecânico,Acessórios,Centro-Oeste,3,350,1050,Paulo
+1021,2026-02-01,Monitor 24',Eletrônicos,Sudeste,3,1100,3300,Maria
+1022,2026-02-02,Webcam Full HD,Acessórios,Centro-Oeste,5,340,1700,Paulo
+1023,2026-02-05,Mouse Sem Fio,Acessórios,Sudeste,1,120,120,Maria
+1024,2026-02-06,Suporte Articulado,Acessórios,Norte,2,150,300,João
+1025,2026-02-06,Webcam Full HD,Acessórios,Centro-Oeste,4,340,1360,Paulo
+1026,2026-02-08,Cadeira Ergonômica,Móveis,Sul,2,850,1700,Maria
+1027,2026-02-11,Teclado Mecânico,Acessórios,Norte,6,350,2100,João
+1028,2026-02-14,Suporte Articulado,Acessórios,Centro-Oeste,7,150,1050,Paulo
+1029,2026-02-16,Suporte Articulado,Acessórios,Norte,7,150,1050,João
+1030,2026-02-19,Suporte Articulado,Acessórios,Sudeste,7,150,1050,Maria
+1031,2026-02-21,Mesa Digitalizadora,Eletrônicos,Sul,7,750,5250,Maria
+1032,2026-02-23,Cadeira Ergonômica,Móveis,Sudeste,3,850,2550,Maria
+1033,2026-02-24,Mouse Sem Fio,Acessórios,Centro-Oeste,5,120,600,Paulo
+1034,2026-02-24,Monitor 24',Eletrônicos,Sul,7,1100,7700,Maria
+1035,2026-02-27,Teclado Mecânico,Acessórios,Nordeste,5,350,1750,João
+1036,2026-02-27,Fone com Cancelamento,Acessórios,Norte,5,600,3000,João
+1037,2026-02-27,Mesa Digitalizadora,Eletrônicos,Nordeste,2,750,1500,João
+1038,2026-02-27,Notebook Pro,Eletrônicos,Sul,1,4500,4500,Maria
+1039,2026-02-28,Fone com Cancelamento,Acessórios,Norte,2,600,1200,João
+1040,2026-02-28,Monitor 24',Eletrônicos,Sul,2,1100,2200,Maria
+1041,2026-02-28,Cadeira Ergonômica,Móveis,Norte,3,850,2550,João
+1042,2026-03-02,Suporte Articulado,Acessórios,Centro-Oeste,1,150,150,Paulo
+1043,2026-03-02,Suporte Articulado,Acessórios,Centro-Oeste,6,150,900,Paulo
+1044,2026-03-03,Mouse Sem Fio,Acessórios,Centro-Oeste,6,120,720,Paulo
+1045,2026-03-04,Monitor 24',Eletrônicos,Norte,7,1100,7700,João
+1046,2026-03-07,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,5,750,3750,Paulo
+1047,2026-03-09,Cadeira Ergonômica,Móveis,Sul,1,850,850,Maria
+1048,2026-03-11,Monitor 24',Eletrônicos,Centro-Oeste,1,1100,1100,Paulo
+1049,2026-03-12,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,4,750,3000,Paulo
+1050,2026-03-13,Teclado Mecânico,Acessórios,Sudeste,5,350,1750,Maria
+1051,2026-03-14,Mesa Digitalizadora,Eletrônicos,Nordeste,1,750,750,João
+1052,2026-03-17,Teclado Mecânico,Acessórios,Norte,1,350,350,João
+1053,2026-03-19,Mouse Sem Fio,Acessórios,Centro-Oeste,4,120,480,Paulo
+1054,2026-03-22,Fone com Cancelamento,Acessórios,Centro-Oeste,6,600,3600,Paulo
+1055,2026-03-22,Monitor 24',Eletrônicos,Norte,2,1100,2200,João
+1056,2026-03-24,Suporte Articulado,Acessórios,Centro-Oeste,7,150,1050,Paulo
+1057,2026-03-25,Notebook Pro,Eletrônicos,Nordeste,7,4500,31500,João
+1058,2026-03-27,Suporte Articulado,Acessórios,Norte,4,150,600,João
+1059,2026-03-29,Fone com Cancelamento,Acessórios,Sudeste,4,600,2400,Maria
+1060,2026-04-01,Fone com Cancelamento,Acessórios,Sul,3,600,1800,Maria
+1061,2026-04-03,Suporte Articulado,Acessórios,Centro-Oeste,4,150,600,Paulo
+1062,2026-04-05,Webcam Full HD,Acessórios,Norte,2,340,680,João
+1063,2026-04-08,Mouse Sem Fio,Acessórios,Nordeste,4,120,480,João
+1064,2026-04-11,Suporte Articulado,Acessórios,Nordeste,5,150,750,João
+1065,2026-04-14,Cadeira Ergonômica,Móveis,Nordeste,1,850,850,João
+1066,2026-04-14,Fone com Cancelamento,Acessórios,Sul,6,600,3600,Maria
+1067,2026-04-16,Cadeira Ergonômica,Móveis,Sul,4,850,3400,Maria
+1068,2026-04-19,Mouse Sem Fio,Acessórios,Nordeste,3,120,360,João
+1069,2026-04-21,Mesa Digitalizadora,Eletrônicos,Nordeste,7,750,5250,João
+1070,2026-04-22,Monitor 24',Eletrônicos,Centro-Oeste,5,1100,5500,Paulo
+1071,2026-04-25,Suporte Articulado,Acessórios,Sul,2,150,300,Maria
+1072,2026-04-25,Fone com Cancelamento,Acessórios,Sul,1,600,600,Maria
+1073,2026-04-26,Notebook Pro,Eletrônicos,Sudeste,7,4500,31500,Maria
+1074,2026-04-26,Webcam Full HD,Acessórios,Sul,6,340,2040,Maria
+1075,2026-04-29,Monitor 24',Eletrônicos,Centro-Oeste,7,1100,7700,Paulo
+1076,2026-05-02,Notebook Pro,Eletrônicos,Sul,6,4500,27000,Maria
+1077,2026-05-02,Teclado Mecânico,Acessórios,Centro-Oeste,2,350,700,Paulo
+1078,2026-05-02,Mesa Digitalizadora,Eletrônicos,Nordeste,3,750,2250,João
+1079,2026-05-02,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,7,750,5250,Paulo
+1080,2026-05-03,Cadeira Ergonômica,Móveis,Nordeste,3,850,2550,João
+1081,2026-05-06,Cadeira Ergonômica,Móveis,Norte,3,850,2550,João
+1082,2026-05-08,Suporte Articulado,Acessórios,Sul,4,150,600,Maria
+1083,2026-05-11,Teclado Mecânico,Acessórios,Norte,1,350,350,João
+1084,2026-05-12,Mesa Digitalizadora,Eletrônicos,Sudeste,5,750,3750,Maria
+1085,2026-05-15,Suporte Articulado,Acessórios,Norte,6,150,900,João
+1086,2026-05-15,Mesa Digitalizadora,Eletrônicos,Norte,1,750,750,João
+1087,2026-05-18,Mouse Sem Fio,Acessórios,Sul,4,120,480,Maria
+1088,2026-05-21,Webcam Full HD,Acessórios,Sul,4,340,1360,Maria
+1089,2026-05-23,Suporte Articulado,Acessórios,Sul,4,150,600,Maria
+1090,2026-05-26,Suporte Articulado,Acessórios,Sudeste,3,150,450,Maria
+1091,2026-05-29,Monitor 24',Eletrônicos,Sul,7,1100,7700,Maria
+1092,2026-06-01,Mouse Sem Fio,Acessórios,Centro-Oeste,2,120,240,Paulo
+1093,2026-06-02,Suporte Articulado,Acessórios,Sul,4,150,600,Maria
+1094,2026-06-03,Fone com Cancelamento,Acessórios,Norte,2,600,1200,João
+1095,2026-06-03,Cadeira Ergonômica,Móveis,Norte,7,850,5950,João
+1096,2026-06-05,Fone com Cancelamento,Acessórios,Norte,3,600,1800,João
+1097,2026-06-07,Mesa Digitalizadora,Eletrônicos,Nordeste,2,750,1500,João
+1098,2026-06-07,Mesa Digitalizadora,Eletrônicos,Sul,4,750,3000,Maria
+1099,2026-06-08,Monitor 24',Eletrônicos,Norte,2,1100,2200,João
+1100,2026-06-11,Webcam Full HD,Acessórios,Sul,7,340,2380,Maria
+1101,2026-06-11,Fone com Cancelamento,Acessórios,Sudeste,2,600,1200,Maria
+1102,2026-06-14,Suporte Articulado,Acessórios,Centro-Oeste,4,150,600,Paulo
+1103,2026-06-15,Monitor 24',Eletrônicos,Sul,2,1100,2200,Maria
+1104,2026-06-17,Suporte Articulado,Acessórios,Centro-Oeste,4,150,600,Paulo
+1105,2026-06-19,Mesa Digitalizadora,Eletrônicos,Sudeste,5,750,3750,Maria
+1106,2026-06-22,Cadeira Ergonômica,Móveis,Sul,6,850,5100,Maria
+1107,2026-06-25,Monitor 24',Eletrônicos,Sul,1,1100,1100,Maria
+1108,2026-06-26,Notebook Pro,Eletrônicos,Sul,3,4500,13500,Maria
+1109,2026-06-28,Webcam Full HD,Acessórios,Norte,2,340,680,João
+1110,2026-07-01,Mesa Digitalizadora,Eletrônicos,Sudeste,4,750,3000,Maria
+1111,2026-07-01,Notebook Pro,Eletrônicos,Nordeste,2,4500,9000,João
+1112,2026-07-02,Webcam Full HD,Acessórios,Norte,3,340,1020,João
+1113,2026-07-03,Webcam Full HD,Acessórios,Norte,1,340,340,João
+1114,2026-07-06,Monitor 24',Eletrônicos,Nordeste,7,1100,7700,João
+1115,2026-07-07,Fone com Cancelamento,Acessórios,Sul,1,600,600,Maria
+1116,2026-07-09,Cadeira Ergonômica,Móveis,Sudeste,4,850,3400,Maria
+1117,2026-07-10,Webcam Full HD,Acessórios,Nordeste,7,340,2380,João
+1118,2026-07-11,Mesa Digitalizadora,Eletrônicos,Sul,1,750,750,Maria
+1119,2026-07-13,Notebook Pro,Eletrônicos,Norte,4,4500,18000,João
+1120,2026-07-13,Suporte Articulado,Acessórios,Centro-Oeste,1,150,150,Paulo
+1121,2026-07-13,Cadeira Ergonômica,Móveis,Sudeste,7,850,5950,Maria
+1122,2026-07-16,Suporte Articulado,Acessórios,Norte,3,150,450,João
+1123,2026-07-17,Mesa Digitalizadora,Eletrônicos,Norte,4,750,3000,João
+1124,2026-07-18,Webcam Full HD,Acessórios,Sul,6,340,2040,Maria
+1125,2026-07-21,Webcam Full HD,Acessórios,Sul,2,340,680,Maria
+1126,2026-07-23,Webcam Full HD,Acessórios,Centro-Oeste,1,340,340,Paulo
+1127,2026-07-26,Monitor 24',Eletrônicos,Centro-Oeste,7,1100,7700,Paulo
+1128,2026-07-29,Mouse Sem Fio,Acessórios,Norte,3,120,360,João
+1129,2026-07-29,Cadeira Ergonômica,Móveis,Sul,3,850,2550,Maria
+1130,2026-07-31,Cadeira Ergonômica,Móveis,Centro-Oeste,7,850,5950,Paulo
+1131,2026-08-02,Monitor 24',Eletrônicos,Centro-Oeste,1,1100,1100,Paulo
+1132,2026-08-03,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,3,750,2250,Paulo
+1133,2026-08-03,Webcam Full HD,Acessórios,Nordeste,6,340,2040,João
+1134,2026-08-06,Notebook Pro,Eletrônicos,Sul,1,4500,4500,Maria
+1135,2026-08-06,Teclado Mecânico,Acessórios,Centro-Oeste,6,350,2100,Paulo
+1136,2026-08-08,Suporte Articulado,Acessórios,Nordeste,2,150,300,João
+1137,2026-08-09,Mesa Digitalizadora,Eletrônicos,Sul,6,750,4500,Maria
+1138,2026-08-12,Cadeira Ergonômica,Móveis,Sul,4,850,3400,Maria
+1139,2026-08-12,Cadeira Ergonômica,Móveis,Sudeste,5,850,4250,Maria
+1140,2026-08-13,Teclado Mecânico,Acessórios,Centro-Oeste,4,350,1400,Paulo
+1141,2026-08-16,Cadeira Ergonômica,Móveis,Sudeste,6,850,5100,Maria
+1142,2026-08-16,Fone com Cancelamento,Acessórios,Sudeste,7,600,4200,Maria
+1143,2026-08-19,Mouse Sem Fio,Acessórios,Sul,2,120,240,Maria
+1144,2026-08-21,Cadeira Ergonômica,Móveis,Nordeste,3,850,2550,João
+1145,2026-08-24,Notebook Pro,Eletrônicos,Sul,4,4500,18000,Maria
+1146,2026-08-26,Cadeira Ergonômica,Móveis,Centro-Oeste,7,850,5950,Paulo
+1147,2026-08-29,Cadeira Ergonômica,Móveis,Nordeste,5,850,4250,João
+1148,2026-08-31,Cadeira Ergonômica,Móveis,Nordeste,2,850,1700,João
+1149,2026-09-02,Suporte Articulado,Acessórios,Norte,1,150,150,João
+1150,2026-09-05,Fone com Cancelamento,Acessórios,Sul,2,600,1200,Maria
+1151,2026-09-08,Mesa Digitalizadora,Eletrônicos,Norte,6,750,4500,João
+1152,2026-09-09,Suporte Articulado,Acessórios,Sul,4,150,600,Maria
+1153,2026-09-09,Cadeira Ergonômica,Móveis,Sudeste,7,850,5950,Maria
+1154,2026-09-12,Mouse Sem Fio,Acessórios,Sul,4,120,480,Maria
+1155,2026-09-14,Webcam Full HD,Acessórios,Centro-Oeste,7,340,2380,Paulo
+1156,2026-09-14,Suporte Articulado,Acessórios,Sudeste,1,150,150,Maria
+1157,2026-09-16,Webcam Full HD,Acessórios,Sul,2,340,680,Maria
+1158,2026-09-18,Mesa Digitalizadora,Eletrônicos,Sudeste,5,750,3750,Maria
+1159,2026-09-21,Teclado Mecânico,Acessórios,Sudeste,5,350,1750,Maria
+1160,2026-09-23,Fone com Cancelamento,Acessórios,Sudeste,5,600,3000,Maria
+1161,2026-09-23,Mesa Digitalizadora,Eletrônicos,Sul,7,750,5250,Maria
+1162,2026-09-24,Webcam Full HD,Acessórios,Sul,7,340,2380,Maria
+1163,2026-09-24,Webcam Full HD,Acessórios,Sudeste,7,340,2380,Maria
+1164,2026-09-27,Teclado Mecânico,Acessórios,Nordeste,2,350,700,João
+1165,2026-09-28,Suporte Articulado,Acessórios,Sudeste,5,150,750,Maria
+1166,2026-09-29,Notebook Pro,Eletrônicos,Sudeste,7,4500,31500,Maria
+1167,2026-09-29,Suporte Articulado,Acessórios,Norte,1,150,150,João
+1168,2026-09-29,Notebook Pro,Eletrônicos,Sul,6,4500,27000,Maria
+1169,2026-10-02,Webcam Full HD,Acessórios,Centro-Oeste,5,340,1700,Paulo
+1170,2026-10-04,Mouse Sem Fio,Acessórios,Sudeste,1,120,120,Maria
+1171,2026-10-06,Notebook Pro,Eletrônicos,Centro-Oeste,4,4500,18000,Paulo
+1172,2026-10-06,Webcam Full HD,Acessórios,Norte,4,340,1360,João
+1173,2026-10-06,Cadeira Ergonômica,Móveis,Sudeste,1,850,850,Maria
+1174,2026-10-07,Mouse Sem Fio,Acessórios,Centro-Oeste,6,120,720,Paulo
+1175,2026-10-08,Mesa Digitalizadora,Eletrônicos,Norte,6,750,4500,João
+1176,2026-10-10,Monitor 24',Eletrônicos,Centro-Oeste,4,1100,4400,Paulo
+1177,2026-10-12,Suporte Articulado,Acessórios,Sul,1,150,150,Maria
+1178,2026-10-14,Webcam Full HD,Acessórios,Sul,3,340,1020,Maria
+1179,2026-10-14,Notebook Pro,Eletrônicos,Sudeste,7,4500,31500,Maria
+1180,2026-10-17,Mouse Sem Fio,Acessórios,Sul,7,120,840,Maria
+1181,2026-10-18,Suporte Articulado,Acessórios,Sudeste,1,150,150,Maria
+1182,2026-10-19,Mouse Sem Fio,Acessórios,Nordeste,7,120,840,João
+1183,2026-10-19,Mesa Digitalizadora,Eletrônicos,Sul,2,750,1500,Maria
+1184,2026-10-20,Suporte Articulado,Acessórios,Sul,7,150,1050,Maria
+1185,2026-10-21,Notebook Pro,Eletrônicos,Nordeste,3,4500,13500,João
+1186,2026-10-21,Webcam Full HD,Acessórios,Nordeste,3,340,1020,João
+1187,2026-10-24,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,1,750,750,Paulo
+1188,2026-10-25,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,1,750,750,Paulo
+1189,2026-10-26,Fone com Cancelamento,Acessórios,Sudeste,6,600,3600,Maria
+1190,2026-10-28,Fone com Cancelamento,Acessórios,Sul,4,600,2400,Maria
+1191,2026-10-30,Notebook Pro,Eletrônicos,Sudeste,3,4500,13500,Maria
+1192,2026-10-30,Cadeira Ergonômica,Móveis,Sul,6,850,5100,Maria
+1193,2026-10-31,Suporte Articulado,Acessórios,Nordeste,1,150,150,João
+1194,2026-11-03,Mesa Digitalizadora,Eletrônicos,Norte,2,750,1500,João
+1195,2026-11-04,Mesa Digitalizadora,Eletrônicos,Sul,3,750,2250,Maria
+1196,2026-11-06,Mouse Sem Fio,Acessórios,Nordeste,2,120,240,João
+1197,2026-11-08,Notebook Pro,Eletrônicos,Nordeste,6,4500,27000,João
+1198,2026-11-10,Webcam Full HD,Acessórios,Nordeste,4,340,1360,João
+1199,2026-11-13,Cadeira Ergonômica,Móveis,Norte,3,850,2550,João
+1200,2026-11-14,Suporte Articulado,Acessórios,Norte,7,150,1050,João
+1201,2026-11-16,Cadeira Ergonômica,Móveis,Norte,5,850,4250,João
+1202,2026-11-19,Cadeira Ergonômica,Móveis,Norte,4,850,3400,João
+1203,2026-11-22,Mesa Digitalizadora,Eletrônicos,Nordeste,3,750,2250,João
+1204,2026-11-25,Mouse Sem Fio,Acessórios,Nordeste,7,120,840,João
+1205,2026-11-26,Mouse Sem Fio,Acessórios,Nordeste,5,120,600,João
+1206,2026-11-28,Webcam Full HD,Acessórios,Sul,1,340,340,Maria
+1207,2026-11-30,Notebook Pro,Eletrônicos,Sul,5,4500,22500,Maria
+1208,2026-12-03,Fone com Cancelamento,Acessórios,Sudeste,5,600,3000,Maria
+1209,2026-12-03,Notebook Pro,Eletrônicos,Centro-Oeste,6,4500,27000,Paulo
+1210,2026-12-04,Monitor 24',Eletrônicos,Nordeste,2,1100,2200,João
+1211,2026-12-07,Webcam Full HD,Acessórios,Sul,6,340,2040,Maria
+1212,2026-12-09,Mesa Digitalizadora,Eletrônicos,Nordeste,3,750,2250,João
+1213,2026-12-12,Notebook Pro,Eletrônicos,Nordeste,4,4500,18000,João
+1214,2026-12-12,Teclado Mecânico,Acessórios,Norte,3,350,1050,João
+1215,2026-12-15,Mesa Digitalizadora,Eletrônicos,Centro-Oeste,1,750,750,Paulo
+1216,2026-12-16,Cadeira Ergonômica,Móveis,Sul,5,850,4250,Maria
+1217,2026-12-18,Teclado Mecânico,Acessórios,Norte,4,350,1400,João
+1218,2026-12-18,Teclado Mecânico,Acessórios,Sul,3,350,1050,Maria
+1219,2026-12-19,Cadeira Ergonômica,Móveis,Norte,4,850,3400,João
+1220,2026-12-21,Teclado Mecânico,Acessórios,Centro-Oeste,5,350,1750,Paulo
+1221,2026-12-21,Notebook Pro,Eletrônicos,Norte,5,4500,22500,João
+1222,2026-12-21,Fone com Cancelamento,Acessórios,Nordeste,2,600,1200,João
+1223,2026-12-24,Fone com Cancelamento,Acessórios,Centro-Oeste,2,600,1200,Paulo
+1224,2026-12-25,Teclado Mecânico,Acessórios,Centro-Oeste,5,350,1750,Paulo
+1225,2026-12-27,Fone com Cancelamento,Acessórios,Nordeste,6,600,3600,João
+1226,2026-12-28,Teclado Mecânico,Acessórios,Nordeste,6,350,2100,João
+1227,2026-12-28,Mouse Sem Fio,Acessórios,Sudeste,6,120,720,Maria`;
+
+        // =========================================================
+        // 2. PARSER E PREPARAÇÃO DOS DADOS
+        // =========================================================
+        function parseCSV(csv) {
+            const lines = csv.trim().split('\n');
+            const headers = lines[0].split(',');
+            const result = [];
+            for (let i = 1; i < lines.length; i++) {
+                const obj = {};
+                const currentline = lines[i].split(',');
+                for (let j = 0; j < headers.length; j++) {
+                    obj[headers[j].trim()] = currentline[j].trim();
+                }
+                // Tratamento de tipos
+                obj['Quantidade'] = parseInt(obj['Quantidade']);
+                obj['Faturamento Total'] = parseFloat(obj['Faturamento Total']);
+                obj['Preço Unitário'] = parseFloat(obj['Preço Unitário']);
+                
+                // Extrair o mês da data "YYYY-MM-DD"
+                const dateParts = obj['Data Venda'].split('-');
+                obj['Mês'] = parseInt(dateParts[1]).toString(); // Remove zero a esquerda '01' -> '1'
+                
+                result.push(obj);
+            }
+            return result;
+        }
+
+        const allData = parseCSV(csvData);
+
+        // Variáveis globais para instâncias do Chart.js
+        let chartProd, chartMes, chartCat, chartReg;
+
+        // Configuração de localidade para moeda (BRL)
+        const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        // =========================================================
+        // 3. MOTOR PRINCIPAL DO DASHBOARD (FILTROS E ATUALIZAÇÕES)
+        // =========================================================
+        function updateDashboard() {
+            // Ler valores dos filtros
+            const fGestor = document.getElementById('filter-gestor').value;
+            const fRegiao = document.getElementById('filter-regiao').value;
+            const fCategoria = document.getElementById('filter-categoria').value;
+            const fMes = document.getElementById('filter-mes').value;
+
+            // Filtrar Array Original
+            const filteredData = allData.filter(d => {
+                return (fGestor === 'Todos' || d['Gestor'] === fGestor) &&
+                       (fRegiao === 'Todas' || d['Região'] === fRegiao) &&
+                       (fCategoria === 'Todas' || d['Categoria'] === fCategoria) &&
+                       (fMes === 'Todos' || d['Mês'] === fMes);
+            });
+
+            // Atualizar Módulos
+            updateKPIs(filteredData);
+            renderCharts(filteredData);
+            updateTable(filteredData);
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-gestor').value = 'Todos';
+            document.getElementById('filter-regiao').value = 'Todas';
+            document.getElementById('filter-categoria').value = 'Todas';
+            document.getElementById('filter-mes').value = 'Todos';
+            updateDashboard();
+        }
+
+        // =========================================================
+        // 4. ATUALIZAR KPIs SUPERIORES
+        // =========================================================
+        function updateKPIs(data) {
+            const fatTotal = data.reduce((acc, curr) => acc + curr['Faturamento Total'], 0);
+            const itensVendidos = data.reduce((acc, curr) => acc + curr['Quantidade'], 0);
+            
+            // Para pedidos únicos, contamos o Set de IDs de pedido
+            const uniqueOrders = new Set(data.map(d => d['ID Pedido'])).size;
+            const ticketMedio = uniqueOrders > 0 ? fatTotal / uniqueOrders : 0;
+
+            document.getElementById('kpi-faturamento').innerText = brlFormatter.format(fatTotal);
+            document.getElementById('kpi-pedidos').innerText = uniqueOrders;
+            document.getElementById('kpi-itens').innerText = itensVendidos;
+            document.getElementById('kpi-ticket').innerText = brlFormatter.format(ticketMedio);
+        }
+
+        // =========================================================
+        // 5. ATUALIZAR GRÁFICOS (CHART.JS)
+        // =========================================================
+        // Funções auxiliares de agregação para os gráficos
+        function groupBySum(data, key, valueKey) {
+            const result = {};
+            data.forEach(d => { result[d[key]] = (result[d[key]] || 0) + d[valueKey]; });
+            return result;
+        }
+
+        function groupByAvgPerOrder(data, key) {
+            // Precisamos agrupar os pedidos inteiros por região para ter o ticket correto
+            const regionOrders = {};
+            data.forEach(d => {
+                if(!regionOrders[d[key]]) regionOrders[d[key]] = {};
+                if(!regionOrders[d[key]][d['ID Pedido']]) regionOrders[d[key]][d['ID Pedido']] = 0;
+                regionOrders[d[key]][d['ID Pedido']] += d['Faturamento Total'];
+            });
+
+            const result = {};
+            for (let reg in regionOrders) {
+                let totalFat = 0;
+                let numOrders = 0;
+                for (let orderId in regionOrders[reg]) {
+                    totalFat += regionOrders[reg][orderId];
+                    numOrders++;
+                }
+                result[reg] = numOrders > 0 ? totalFat / numOrders : 0;
+            }
+            return result;
+        }
+
+        Chart.defaults.font.family = "'Inter', 'Segoe UI', sans-serif";
+        Chart.defaults.color = '#6b7280';
+
+        function renderCharts(data) {
+            // ----------- 1. Gráfico de Produtos (Curva ABC) -----------
+            const prodData = groupBySum(data, 'Produto', 'Faturamento Total');
+            const prodSorted = Object.entries(prodData).sort((a, b) => b[1] - a[1]);
+            
+            if (chartProd) chartProd.destroy();
+            chartProd = new Chart(document.getElementById('chartProdutos'), {
+                type: 'bar',
+                data: {
+                    labels: prodSorted.map(item => item[0]),
+                    datasets: [{
+                        label: 'Faturamento Bruto',
+                        data: prodSorted.map(item => item[1]),
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 4
+                    }]
+                },
+                options: { 
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { grid: { display: false } }, y: { grid: { display: false } } }
+                }
+            });
+
+            // ----------- 2. Gráfico Sazonal Mensal -----------
+            const mesData = groupBySum(data, 'Mês', 'Faturamento Total');
+            const mesesLabels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            const mesValues = [];
+            for (let i = 1; i <= 12; i++) mesValues.push(mesData[i.toString()] || 0);
+
+            if (chartMes) chartMes.destroy();
+            chartMes = new Chart(document.getElementById('chartMensal'), {
+                type: 'line',
+                data: {
+                    labels: mesesLabels,
+                    datasets: [{
+                        label: 'Evolução de Receita',
+                        data: mesValues,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#10b981',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // ----------- 3. Gráfico de Categoria -----------
+            const catData = groupBySum(data, 'Categoria', 'Faturamento Total');
+            if (chartCat) chartCat.destroy();
+            chartCat = new Chart(document.getElementById('chartCategoria'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(catData),
+                    datasets: [{
+                        data: Object.values(catData),
+                        backgroundColor: ['#8b5cf6', '#f59e0b', '#06b6d4'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+
+            // ----------- 4. Gráfico Ticket Médio por Região -----------
+            const regiaoData = groupByAvgPerOrder(data, 'Região');
+            const regSorted = Object.entries(regiaoData).sort((a, b) => b[1] - a[1]);
+
+            if (chartReg) chartReg.destroy();
+            chartReg = new Chart(document.getElementById('chartRegiao'), {
+                type: 'bar',
+                data: {
+                    labels: regSorted.map(item => item[0]),
+                    datasets: [{
+                        label: 'Ticket Médio (R$)',
+                        data: regSorted.map(item => item[1]),
+                        backgroundColor: '#f97316',
+                        borderRadius: 4
+                    }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // =========================================================
+        // 6. ATUALIZAR TABELA DE RESUMO DINÂMICA
+        // =========================================================
+        function updateTable(data) {
+            const tableBody = document.getElementById('table-body');
+            const tableFooter = document.getElementById('table-footer');
+            tableBody.innerHTML = '';
+            tableFooter.innerHTML = '';
+
+            if(data.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Nenhum dado encontrado para os filtros selecionados.</td></tr>';
+                return;
+            }
+
+            // Agrupar dados por Gestor e Região
+            const grouped = {};
+            data.forEach(d => {
+                const key = d['Gestor'] + '|' + d['Região'];
+                if(!grouped[key]) {
+                    grouped[key] = { Gestor: d['Gestor'], Regiao: d['Região'], FatTotal: 0, Itens: 0, PedidosSet: new Set() };
+                }
+                grouped[key].FatTotal += d['Faturamento Total'];
+                grouped[key].Itens += d['Quantidade'];
+                grouped[key].PedidosSet.add(d['ID Pedido']);
+            });
+
+            let totalGeralFat = 0;
+            let totalGeralItens = 0;
+            let totalGeralPedidosSet = new Set();
+
+            // Converter para Array, calcular métricas finais e ordenar
+            const summaryArray = Object.values(grouped).map(g => {
+                const qtdPedidos = g.PedidosSet.size;
+                const ticket = qtdPedidos > 0 ? g.FatTotal / qtdPedidos : 0;
+                
+                totalGeralFat += g.FatTotal;
+                totalGeralItens += g.Itens;
+                g.PedidosSet.forEach(id => totalGeralPedidosSet.add(id));
+
+                return { ...g, QtdPedidos: qtdPedidos, Ticket: ticket };
+            }).sort((a, b) => b.FatTotal - a.FatTotal); // Ordenar por Faturamento
+
+            // Renderizar Linhas
+            summaryArray.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-blue-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 border-b border-gray-200 text-sm font-medium text-gray-900">${row.Gestor}</td>
+                    <td class="px-6 py-4 border-b border-gray-200 text-sm text-gray-600">${row.Regiao}</td>
+                    <td class="px-6 py-4 border-b border-gray-200 text-sm text-gray-900 text-right font-semibold">${row.QtdPedidos}</td>
+                    <td class="px-6 py-4 border-b border-gray-200 text-sm text-gray-600 text-right">${row.Itens} un.</td>
+                    <td class="px-6 py-4 border-b border-gray-200 text-sm text-green-700 font-bold text-right">${brlFormatter.format(row.FatTotal)}</td>
+                    <td class="px-6 py-4 border-b border-gray-200 text-sm text-gray-600 text-right">${brlFormatter.format(row.Ticket)}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Renderizar Totalizador
+            const totalPedidosUnicos = totalGeralPedidosSet.size;
+            const ticketGeral = totalPedidosUnicos > 0 ? totalGeralFat / totalPedidosUnicos : 0;
+            
+            tableFooter.innerHTML = `
+                <tr>
+                    <td colspan="2" class="px-6 py-4 text-sm text-gray-900 uppercase">Total Selecionado</td>
+                    <td class="px-6 py-4 text-sm text-gray-900 text-right">${totalPedidosUnicos}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900 text-right">${totalGeralItens} un.</td>
+                    <td class="px-6 py-4 text-sm text-green-800 text-right text-lg">${brlFormatter.format(totalGeralFat)}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900 text-right">${brlFormatter.format(ticketGeral)}</td>
+                </tr>
+            `;
+        }
+
+        // =========================================================
+        // Inicialização
+        // =========================================================
+        window.onload = () => {
+            updateDashboard(); // Carrega o dashboard com os dados completos iniciais
+        };
+    </script>
+</body>
+</html>
